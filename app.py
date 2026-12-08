@@ -10,20 +10,38 @@ st.set_page_config(page_title="Chat with your PDF", page_icon="📄", layout="ce
 # STYLE (works in both light and dark themes)
 st.markdown("""
 <style>
+/* Translucent tints, so it reads well in light and dark themes */
+.stApp {
+    background-image:
+        radial-gradient(circle at 10% 0%, rgba(108, 59, 255, 0.18), transparent 40%),
+        radial-gradient(circle at 100% 30%, rgba(236, 72, 153, 0.14), transparent 40%);
+}
+[data-testid="stSidebar"] { border-right: 1px solid rgba(108, 59, 255, 0.35); }
 .hero {
-    padding: 1.6rem 1.8rem;
-    border-radius: 14px;
-    background: #1f3a5f;
-    border-left: 8px solid #ffd166;
-    margin-bottom: 1.2rem;
+    padding: 2rem;
+    border-radius: 24px;
+    background: linear-gradient(120deg, #6C3BFF, #C2338A);
+    box-shadow: 0 12px 32px rgba(108, 59, 255, 0.30);
+    margin-bottom: 1.4rem;
 }
-.hero h1 { color: #ffffff; margin: 0; padding: 0; font-size: 2rem; }
-.hero p { color: #dbe7f5; margin: 0.4rem 0 0; }
+.hero h1 { color: #ffffff; margin: 0; padding: 0; font-size: 2.1rem; }
+.hero p { color: #ffffff; margin: 0.5rem 0 0; }
 [data-testid="stChatMessage"] {
-    border: 1px solid rgba(128, 128, 128, 0.25);
-    border-radius: 12px;
-    padding: 0.8rem 1rem;
+    background: rgba(108, 59, 255, 0.08);
+    border: 1px solid rgba(108, 59, 255, 0.25);
+    border-radius: 18px;
+    padding: 0.9rem 1.1rem;
 }
+[data-testid="stMetric"], [data-testid="stExpander"] details {
+    background: rgba(108, 59, 255, 0.08);
+    border-radius: 14px;
+}
+[data-testid="stMetric"] { padding: 0.7rem 0.9rem; }
+.stButton button {
+    border-radius: 999px;
+    border: 1px solid #8B5CF6;
+}
+.stButton button:hover { background: rgba(108, 59, 255, 0.15); }
 </style>
 <div class="hero">
     <h1>📄 Chat with your PDF</h1>
@@ -104,7 +122,17 @@ for message in st.session_state.messages:
 
 question = st.chat_input("Ask a question about your PDF")
 
+# Suggested questions for an empty chat
+starters = st.empty()
+if not st.session_state.messages:
+    with starters.container():
+        ideas = ["What is this about?", "Who is mentioned?", "How does it end?"]
+        for col, idea in zip(st.columns(3), ideas):
+            if col.button(idea, use_container_width=True):
+                question = idea
+
 if question:
+    starters.empty()
     st.session_state.messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
         st.write(question)
