@@ -3,48 +3,76 @@ from pypdf import PdfReader
 import chromadb
 from groq import Groq
 
-st.title("Chat with your PDF")
+st.set_page_config(page_title="Chat with your PDF", page_icon="📄")
+st.title("📄 Chat with your PDF")
+st.caption("Upload a PDF and ask questions about it.")
 
-# STEP 3: READ the PDF
-reader = PdfReader("story.pdf")
+# STEP 3: UPLOAD and READ the PDF
+with st.sidebar:
+    st.header("Your document")
+    uploaded_file = st.file_uploader("Upload your PDF", type="pdf")
+
+if uploaded_file is None:
+    st.info("👈 Upload a PDF from the sidebar to begin.")
+    st.stop()
+
+reader = PdfReader(uploaded_file)
 text = ""
 for page in reader.pages:
     text += page.extract_text() or ""
-st.write("Pages:", len(reader.pages))
-st.write("Characters:", len(text))
+
+if not text.strip():
+    st.error("No text found in the PDF.")
+    st.stop()
 
 # STEP 4: CUT into chunks (100 chars, 20 overlap for the short story)
 chunks = []
 for i in range(0, len(text), 80):
     chunks.append(text[i:i + 100])
-st.write("Chunks:", len(chunks))
-for n, c in enumerate(chunks):
-    st.write(f"Chunk {n}:", c)
+
 
 # STEP 5: STORE (ChromaDB turns each chunk into embeddings here)
-client = chromadb.Client()
-collection = client.get_or_create_collection("notes")
-collection.upsert(
-    documents=chunks,
-    ids=[str(i) for i in range(len(chunks))]
-)
-st.write("Stored:", collection.count())
+@st.cache_resource(max_entries=1, show_spinner="Reading your PDF...")
+def build_collection(chunks):
+    client = chromadb.Client()
+    try:
+        client.delete_collection("notes")  # remove old chunks
+    except Exception:
+        pass  # it didn't exist yet
+    collection = client.create_collection("notes")
+    collection.add(
+        documents=chunks,
+        ids=[str(i) for i in range(len(chunks))]
+    )
+    return collection
+
+
+collection = build_collection(chunks)
+
+with st.sidebar:
+    st.success("PDF ready!")
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Pages", len(reader.pages))
+    col2.metric("Characters", len(text))
+    col3.metric("Chunks", collection.count())
+    with st.expander("View chunks"):
+        for n, c in enumerate(chunks):
+            st.write(f"Chunk {n}:", c)
 
 # STEP 6: SEARCH (find the closest chunks, no AI yet)
-question = st.text_input("Ask a question")
+question = st.chat_input("Ask a question")
 
 if question:
-    results = collection.query(query_texts=[question], n_results=3)
-    st.write("All chunks and their distance (smaller = closer):")
-    for doc, dist in zip(results["documents"][0], results["distances"][0]):
-        st.write("Distance:", round(dist, 3), "|", doc)
+    with st.chat_message("user"):
+        st.write(question)
 
+    results = collection.query(
+        query_texts=[question],
+        n_results=min(3, len(chunks))
+    )
     picked = results["documents"][0][:2]
-    st.write("We asked for the closest 2, so these 2 were picked:")
-    for doc in picked:
-        st.write("->", doc)
 
-    # STEP 7: ASK (send only the 2 picked chunks + question to the LLM)
+    # STEP 7: ASK (send only the picked chunks + question to the LLM)
     ai = Groq(api_key=st.secrets["GROQ_API_KEY"])
     notes = "\n\n".join(picked)
     prompt = f"""Answer ONLY using these notes.
@@ -55,8 +83,20 @@ Notes:
 
 Question: {question}"""
 
-    response = ai.chat.completions.create(
-        model="openai/gpt-oss-20b",
-        messages=[{"role": "user", "content": prompt}]
-    )
-    st.write("Answer:", response.choices[0].message.content)
+    with st.chat_message("assistant"):
+        try:
+            with st.spinner("Thinking..."):
+                response = ai.chat.completions.create(
+                    model="openai/gpt-oss-20b",
+                    messages=[{"role": "user", "content": prompt}]
+                )
+            st.write(response.choices[0].message.content)
+        except Exception as e:
+            st.error(f"Groq request failed: {e}")
+
+        with st.expander("Sources used"):
+            for n, (doc, dist) in enumerate(
+                zip(results["documents"][0], results["distances"][0])
+            ):
+                used = "✅ Used" if n < 2 else "Not used"
+                st.write(f"{used} | Distance: {round(dist, 3)} | {doc}")
