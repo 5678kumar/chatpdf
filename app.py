@@ -10,38 +10,42 @@ st.set_page_config(page_title="Chat with your PDF", page_icon="📄", layout="ce
 # STYLE (works in both light and dark themes)
 st.markdown("""
 <style>
-/* Translucent tints, so it reads well in light and dark themes */
-.stApp {
-    background-image:
-        radial-gradient(circle at 10% 0%, rgba(108, 59, 255, 0.18), transparent 40%),
-        radial-gradient(circle at 100% 30%, rgba(236, 72, 153, 0.14), transparent 40%);
+.stApp, [data-testid="stHeader"], [data-testid="stBottom"] > div {
+    background: #ECEDF1; color: #263042;
 }
-[data-testid="stSidebar"] { border-right: 1px solid rgba(108, 59, 255, 0.35); }
+.stApp :is(h1, h2, h3, p, label, li, summary, small),
+[data-testid="stMetricValue"], [data-testid="stText"] { color: #263042; }
+[data-testid="stSidebar"] { background: #263042; }
+[data-testid="stSidebar"] :is(h2, label, small, [data-testid="stWidgetLabel"] p) {
+    color: #FFFFFF;
+}
 .hero {
-    padding: 2rem;
-    border-radius: 24px;
-    background: linear-gradient(120deg, #6C3BFF, #C2338A);
-    box-shadow: 0 12px 32px rgba(108, 59, 255, 0.30);
-    margin-bottom: 1.4rem;
+    padding: 2rem; border-radius: 28px; margin-bottom: 1.4rem;
+    background: linear-gradient(125deg, #FFB020, #FF7A18 55%, #FF4E1F);
+    box-shadow: 0 16px 32px rgba(255, 110, 30, 0.35);
 }
-.hero h1 { color: #ffffff; margin: 0; padding: 0; font-size: 2.1rem; }
-.hero p { color: #ffffff; margin: 0.5rem 0 0; }
-[data-testid="stChatMessage"] {
-    background: rgba(108, 59, 255, 0.08);
-    border: 1px solid rgba(108, 59, 255, 0.25);
-    border-radius: 18px;
-    padding: 0.9rem 1.1rem;
-}
-[data-testid="stMetric"], [data-testid="stExpander"] details {
-    background: rgba(108, 59, 255, 0.08);
-    border-radius: 14px;
+.stApp .hero :is(h1, p) { color: #FFFFFF; margin: 0; padding: 0; }
+.stApp .hero p { margin-top: 0.5rem; }
+[data-testid="stChatMessage"], [data-testid="stMetric"],
+[data-testid="stExpander"] details, [data-testid="stAlert"] > div,
+[data-testid="stFileUploaderDropzone"] {
+    background: #FFFFFF; border: none; border-radius: 22px;
+    box-shadow: 0 10px 24px rgba(38, 48, 66, 0.12);
 }
 [data-testid="stMetric"] { padding: 0.7rem 0.9rem; }
-.stButton button {
-    border-radius: 999px;
-    border: 1px solid #8B5CF6;
+[data-testid="stFileUploaderDropzone"] :is(span, small) { color: #263042; }
+[data-testid="stChatInput"] > div, [data-testid="stChatInput"] textarea {
+    background: #FFFFFF; color: #263042;
 }
-.stButton button:hover { background: rgba(108, 59, 255, 0.15); }
+[data-testid="stChatInput"] > div { border: 2px solid #FF7A18; }
+.stApp button[kind="secondary"], [data-testid="stFileUploaderDropzone"] button {
+    background: linear-gradient(120deg, #FF9A1F, #FF551F);
+    border: none; border-radius: 999px;
+    box-shadow: 0 8px 18px rgba(255, 100, 30, 0.30);
+}
+.stApp button[kind="secondary"] p, [data-testid="stFileUploaderDropzone"] button {
+    color: #FFFFFF; font-weight: 600;
+}
 </style>
 <div class="hero">
     <h1>📄 Chat with your PDF</h1>
